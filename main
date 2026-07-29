@@ -1,0 +1,842 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="theme-color" content="#0B3D40" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<link rel="manifest" href="manifest.webmanifest" />
+<link rel="apple-touch-icon" href="icons/app-icon.svg" />
+<title>نبض الياسمين | الرعاية المنزلية</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --teal-900:#0B3D40;
+    --teal-700:#0F5257;
+    --teal-500:#1B7A80;
+    --sand:#EEF5F2;
+    --sand-dim:#E3EEE9;
+    --apricot:#E8985E;
+    --apricot-dark:#CE7C43;
+    --ink:#16241F;
+    --ink-soft:#4C605A;
+    --card:#FFFFFF;
+    --line:#D7E4E1;
+    --danger:#C0483F;
+    --ok:#2F7D5E;
+    --warn:#C98A2E;
+    --radius:14px;
+    --shadow: 0 1px 2px rgba(11,61,64,.06), 0 6px 20px rgba(11,61,64,.08);
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--sand);
+    color:var(--ink);
+    font-family:'Tajawal',sans-serif;
+    min-height:100vh;
+    -webkit-font-smoothing:antialiased;
+  }
+  .mono{ font-family:'JetBrains Mono',monospace; }
+  #app{ max-width:640px; margin:0 auto; min-height:100vh; display:flex; flex-direction:column; background:var(--sand); }
+
+  /* header */
+  header.top{
+    background:linear-gradient(180deg,var(--teal-900),var(--teal-700));
+    color:#fff;
+    padding:22px 20px 16px;
+    position:sticky; top:0; z-index:20;
+  }
+  header.top .brand{ display:flex; align-items:center; justify-content:space-between; }
+  header.top h1{ font-size:18px; margin:0; font-weight:800; letter-spacing:.2px; }
+  header.top .sub{ font-size:12px; opacity:.8; margin-top:2px; }
+  .pulse-wrap{ height:22px; margin-top:12px; overflow:hidden; }
+  .pulse-wrap svg{ width:100%; height:100%; display:block; }
+  .pulse-line{ fill:none; stroke:var(--apricot); stroke-width:2; stroke-linecap:round; stroke-linejoin:round;
+    stroke-dasharray:600; stroke-dashoffset:600; animation:draw 1.6s ease-out forwards; }
+  @keyframes draw{ to{ stroke-dashoffset:0; } }
+  @media (prefers-reduced-motion: reduce){ .pulse-line{ animation:none; stroke-dashoffset:0; } }
+
+  /* tabs */
+  nav.tabs{
+    display:grid; grid-template-columns:repeat(4,1fr);
+    background:var(--teal-900); position:sticky; top:76px; z-index:19;
+    border-bottom:1px solid rgba(255,255,255,.08);
+  }
+  nav.tabs button{
+    appearance:none; border:0; background:none; color:rgba(255,255,255,.6);
+    font-family:'Tajawal',sans-serif; font-size:12.5px; font-weight:500;
+    padding:11px 4px; cursor:pointer; border-bottom:3px solid transparent;
+  }
+  nav.tabs button.active{ color:#fff; border-bottom-color:var(--apricot); font-weight:700; }
+  nav.tabs button:focus-visible{ outline:2px solid var(--apricot); outline-offset:-2px; }
+
+  main{ flex:1; padding:18px 16px 90px; }
+
+  /* generic card */
+  .card{ background:var(--card); border:1px solid var(--line); border-radius:var(--radius); padding:18px; box-shadow:var(--shadow); margin-bottom:14px; }
+  .card h2{ font-size:15.5px; margin:0 0 4px; font-weight:800; color:var(--teal-900); }
+  .card .desc{ font-size:12.5px; color:var(--ink-soft); margin:0 0 14px; line-height:1.6; }
+
+  /* choice cards on landing */
+  .choice-grid{ display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:6px; }
+  .choice-card{
+    background:var(--card); border:1.5px solid var(--line); border-radius:var(--radius);
+    padding:18px 12px; text-align:center; cursor:pointer; transition:transform .12s ease, border-color .12s ease;
+  }
+  .choice-card:hover{ border-color:var(--teal-500); transform:translateY(-1px); }
+  .choice-card .ic{ font-size:26px; margin-bottom:8px; display:block; }
+  .choice-card .t{ font-weight:800; font-size:13.5px; color:var(--teal-900); }
+  .choice-card .s{ font-size:11px; color:var(--ink-soft); margin-top:4px; }
+
+  /* form elements */
+  label{ display:block; font-size:12.5px; font-weight:700; color:var(--ink); margin:12px 0 5px; }
+  label .req{ color:var(--danger); }
+  input[type=text],input[type=date],input[type=time],input[type=number],select,textarea{
+    width:100%; padding:10px 12px; border:1.5px solid var(--line); border-radius:10px;
+    font-family:'Tajawal',sans-serif; font-size:13.5px; background:#fff; color:var(--ink);
+  }
+  input:focus,select:focus,textarea:focus{ outline:2px solid var(--teal-500); outline-offset:1px; border-color:var(--teal-500); }
+  .row2{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .row3{ display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px; }
+  .hint{ font-size:11px; color:var(--ink-soft); margin-top:4px; }
+  .duration-pill{
+    display:inline-flex; align-items:center; gap:6px; background:var(--sand-dim); border:1px solid var(--line);
+    border-radius:999px; padding:5px 12px; font-size:12px; font-weight:700; color:var(--teal-900); margin-top:8px;
+  }
+
+  .file-drop{
+    border:1.5px dashed var(--line); border-radius:10px; padding:14px; text-align:center; font-size:12.5px;
+    color:var(--ink-soft); background:var(--sand-dim); cursor:pointer;
+  }
+  .file-drop.has-file{ border-color:var(--ok); color:var(--ok); font-weight:700; }
+  .thumb{ margin-top:8px; max-width:100%; max-height:160px; border-radius:8px; border:1px solid var(--line); display:none; }
+
+  .btn{
+    appearance:none; border:0; border-radius:11px; padding:12px 16px; font-family:'Tajawal',sans-serif;
+    font-weight:800; font-size:14px; cursor:pointer; width:100%; margin-top:16px;
+  }
+  .btn-primary{ background:var(--apricot); color:#22140A; }
+  .btn-primary:hover{ background:var(--apricot-dark); }
+  .btn-primary:disabled{ opacity:.5; cursor:not-allowed; }
+  .btn-outline{ background:transparent; border:1.5px solid var(--teal-700); color:var(--teal-700); }
+  .btn-small{ width:auto; padding:8px 14px; font-size:12.5px; margin-top:0; }
+
+  .toast{
+    position:fixed; bottom:22px; left:50%; transform:translateX(-50%); background:var(--teal-900); color:#fff;
+    padding:12px 18px; border-radius:10px; font-size:13px; font-weight:700; box-shadow:var(--shadow); z-index:50;
+    opacity:0; pointer-events:none; transition:opacity .25s ease, transform .25s ease;
+  }
+  .toast.show{ opacity:1; transform:translateX(-50%) translateY(-6px); }
+
+  /* role selector */
+  .role-seg{ display:flex; gap:8px; margin-bottom:14px; flex-wrap:wrap; }
+  .role-seg button{
+    flex:1; min-width:90px; padding:9px 8px; border-radius:10px; border:1.5px solid var(--line); background:#fff;
+    font-family:'Tajawal',sans-serif; font-weight:700; font-size:12.5px; color:var(--ink-soft); cursor:pointer;
+  }
+  .role-seg button.active{ background:var(--teal-700); border-color:var(--teal-700); color:#fff; }
+
+  /* visit list items */
+  .vlist{ display:flex; flex-direction:column; gap:10px; }
+  .vitem{ background:#fff; border:1px solid var(--line); border-radius:12px; padding:13px 14px; cursor:pointer; }
+  .vitem:hover{ border-color:var(--teal-500); }
+  .vitem .top-row{ display:flex; justify-content:space-between; align-items:center; }
+  .vitem .name{ font-weight:800; font-size:13.5px; color:var(--teal-900); }
+  .vitem .meta{ font-size:11.5px; color:var(--ink-soft); margin-top:3px; }
+  .badge{ font-size:10.5px; font-weight:800; padding:3px 9px; border-radius:999px; white-space:nowrap; }
+  .badge.pending{ background:#FBEFE2; color:var(--warn); }
+  .badge.done{ background:#E4F3EB; color:var(--ok); }
+  .badge.partial{ background:#EAF1F7; color:var(--teal-700); }
+
+  .empty{ text-align:center; padding:40px 10px; color:var(--ink-soft); font-size:13px; }
+  .empty .ic{ font-size:32px; display:block; margin-bottom:10px; }
+
+  .stage-block{ border:1px solid var(--line); border-radius:10px; padding:12px; margin-bottom:10px; background:var(--sand-dim); }
+  .stage-block.done{ background:#EEF8F2; border-color:#CFE9DA; }
+  .stage-title{ font-weight:800; font-size:12.5px; color:var(--teal-900); display:flex; justify-content:space-between; align-items:center; }
+  .stage-fields{ margin-top:8px; }
+  .kv{ font-size:12px; color:var(--ink-soft); margin-top:4px; }
+  .kv b{ color:var(--ink); }
+
+  .filters{ display:flex; gap:8px; margin-bottom:12px; flex-wrap:wrap; }
+  .chip{ font-size:11.5px; font-weight:700; padding:6px 12px; border-radius:999px; border:1.5px solid var(--line); background:#fff; color:var(--ink-soft); cursor:pointer; }
+  .chip.active{ background:var(--teal-900); border-color:var(--teal-900); color:#fff; }
+
+  .back-link{ font-size:12.5px; color:var(--teal-700); font-weight:700; cursor:pointer; display:inline-flex; align-items:center; gap:4px; margin-bottom:12px; }
+
+  ::selection{ background:var(--apricot); color:#22140A; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ============================================================
+   نبض الياسمين — تسجيل زيارات الرعاية المنزلية + الاعتمادات
+   بيانات مشتركة (shared storage) بين الممرضة/الطبيبة/خدمة العملاء/مدير التشغيل
+   ============================================================ */
+
+const RATING_OPTS = [1,2,3,4,5];
+const AREAS_HINT = "مثال: الصحافة، الملقا، النرجس";
+
+let STATE = {
+  view: 'entry',           // entry | approvals | dashboard | about
+  entryStep: 'choice',     // choice | form
+  entryType: null,         // 'nurse' | 'doctor'
+  approvalRole: 'doctor',  // doctor | cs | manager
+  approvalOpenId: null,
+  dashFilter: 'all',
+  dashOpenId: null,
+};
+
+const el = (sel) => document.querySelector(sel);
+const app = () => document.getElementById('app');
+
+function toast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(window.__toastTimer);
+  window.__toastTimer = setTimeout(()=> t.classList.remove('show'), 2600);
+}
+
+/* ---------------- storage helpers ---------------- */
+async function getIndex(){
+  try{
+    const r = await window.storage.get('index:visits', true);
+    return r ? JSON.parse(r.value) : [];
+  }catch(e){ return []; }
+}
+async function saveIndex(ids){
+  try{ await window.storage.set('index:visits', JSON.stringify(ids), true); }
+  catch(e){ console.error('index save failed', e); }
+}
+async function getVisit(id){
+  try{
+    const r = await window.storage.get('visit:'+id, true);
+    return r ? JSON.parse(r.value) : null;
+  }catch(e){ return null; }
+}
+async function saveVisit(v){
+  try{ await window.storage.set('visit:'+v.id, JSON.stringify(v), true); }
+  catch(e){ console.error('visit save failed', e); toast('تعذّر الحفظ، حاول مرة أخرى'); }
+}
+async function getAllVisits(){
+  const ids = await getIndex();
+  const visits = [];
+  for(const id of ids){
+    const v = await getVisit(id);
+    if(v) visits.push(v);
+  }
+  visits.sort((a,b)=> b.createdAt - a.createdAt);
+  return visits;
+}
+
+/* ---------------- image handling ---------------- */
+function compressImage(file, maxW=900, quality=0.62){
+  return new Promise((resolve, reject)=>{
+    const reader = new FileReader();
+    reader.onload = (e)=>{
+      const img = new Image();
+      img.onload = ()=>{
+        let w = img.width, h = img.height;
+        if(w > maxW){ h = Math.round(h * (maxW / w)); w = maxW; }
+        const canvas = document.createElement('canvas');
+        canvas.width = w; canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, w, h);
+        resolve(canvas.toDataURL('image/jpeg', quality));
+      };
+      img.onerror = reject;
+      img.src = e.target.result;
+    };
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
+
+/* ---------------- visit model helpers ---------------- */
+function requiredStages(type){
+  // ترتيب الاعتماد الإلزامي لجميع الزيارات: خدمة العملاء ← الطبيب ← مدير التشغيل.
+  return ['cs','doctor','manager'];
+}
+function visitStatus(v){
+  const stages = requiredStages(v.visitType);
+  const done = stages.filter(s => v.approvals[s] && v.approvals[s].done).length;
+  if(done === 0) return {label:'بانتظار الاعتماد', cls:'pending'};
+  if(done === stages.length) return {label:'معتمد بالكامل', cls:'done'};
+  return {label:`اعتماد جزئي (${done}/${stages.length})`, cls:'partial'};
+}
+function stageLabel(s){
+  return {doctor:'اعتماد الطبيب', cs:'اعتماد خدمة العملاء', manager:'اعتماد مدير التشغيل'}[s];
+}
+function stagePrereqMet(v, stage){
+  const stages = requiredStages(v.visitType);
+  const stageIndex = stages.indexOf(stage);
+  if(stageIndex <= 0) return true;
+  return stages.slice(0, stageIndex).every(s => v.approvals[s] && v.approvals[s].done);
+}
+function durationMinutes(depart, ret){
+  if(!depart || !ret) return null;
+  const [dh,dm] = depart.split(':').map(Number);
+  const [rh,rm] = ret.split(':').map(Number);
+  let mins = (rh*60+rm) - (dh*60+dm);
+  if(mins < 0) mins += 24*60;
+  return mins;
+}
+
+/* ============================================================
+   RENDER: HEADER + TABS
+   ============================================================ */
+function renderShell(innerHtml){
+  const tabs = [
+    {k:'entry', label:'تسجيل زيارة'},
+    {k:'approvals', label:'الاعتمادات'},
+    {k:'dashboard', label:'لوحة المتابعة'},
+    {k:'about', label:'عن النظام'},
+  ];
+  app().innerHTML = `
+    <header class="top">
+      <div class="brand">
+        <div>
+          <h1>نبض الياسمين — الرعاية المنزلية</h1>
+          <div class="sub">تسجيل الزيارات واعتماد الجودة</div>
+        </div>
+      </div>
+      <div class="pulse-wrap">
+        <svg viewBox="0 0 300 22" preserveAspectRatio="none">
+          <path class="pulse-line" d="M0,11 L60,11 L75,2 L90,20 L105,11 L300,11" />
+        </svg>
+      </div>
+    </header>
+    <nav class="tabs">
+      ${tabs.map(t=>`<button data-tab="${t.k}" class="${STATE.view===t.k?'active':''}">${t.label}</button>`).join('')}
+    </nav>
+    <main>${innerHtml}</main>
+  `;
+  document.querySelectorAll('nav.tabs button').forEach(b=>{
+    b.addEventListener('click', ()=>{ STATE.view = b.dataset.tab; render(); });
+  });
+}
+
+/* ============================================================
+   VIEW: ENTRY (landing + form)
+   ============================================================ */
+function renderEntry(){
+  if(STATE.entryStep === 'choice'){
+    renderShell(`
+      <div class="card">
+        <h2>ما نوع هذه الزيارة؟</h2>
+        <p class="desc">اختر النوع المناسب لعرض النموذج الصحيح لتسجيل بيانات الزيارة.</p>
+        <div class="choice-grid">
+          <div class="choice-card" data-type="nurse">
+            <span class="ic">🩺</span>
+            <div class="t">زيارة ممرضة فقط</div>
+            <div class="s">تنفيذ الممرضة للزيارة دون حضور الطبيبة</div>
+          </div>
+          <div class="choice-card" data-type="doctor">
+            <span class="ic">👩‍⚕️</span>
+            <div class="t">طبيبة + ممرضة</div>
+            <div class="s">حضور الطبيبة المنسقة مع الممرضة للزيارة</div>
+          </div>
+        </div>
+      </div>
+    `);
+    document.querySelectorAll('.choice-card').forEach(c=>{
+      c.addEventListener('click', ()=>{
+        STATE.entryType = c.dataset.type;
+        STATE.entryStep = 'form';
+        render();
+      });
+    });
+    return;
+  }
+  renderEntryForm();
+}
+
+function renderEntryForm(){
+  const isDoctor = STATE.entryType === 'doctor';
+  const today = new Date().toISOString().slice(0,10);
+  renderShell(`
+    <div class="back-link" id="backToChoice">→ رجوع لاختيار نوع الزيارة</div>
+    <div class="card">
+      <h2>${isDoctor ? 'تسجيل زيارة: طبيبة + ممرضة' : 'تسجيل زيارة: ممرضة فقط'}</h2>
+      <p class="desc">عبّئ البيانات التالية بعد تنفيذ الزيارة. الحقول المميزة بـ <span class="req">*</span> إلزامية.</p>
+
+      <form id="entryForm">
+        <label>التاريخ <span class="req">*</span></label>
+        <input type="date" name="date" value="${today}" required />
+
+        <label>اسم الممرضة <span class="req">*</span></label>
+        <input type="text" name="nurseName" placeholder="اسم الممرضة المنفّذة" required />
+
+        ${isDoctor ? `
+        <label>اسم الطبيبة المنسقة <span class="req">*</span></label>
+        <input type="text" name="doctorName" placeholder="اسم الطبيبة الحاضرة" required />
+        ` : ''}
+
+        <div class="row2">
+          <div>
+            <label>رقم ملف العميل <span class="req">*</span></label>
+            <input type="text" name="patientFile" placeholder="مثال: F-45210" required />
+          </div>
+          <div>
+            <label>المنطقة <span class="req">*</span></label>
+            <input type="text" name="area" placeholder="${AREAS_HINT}" required />
+          </div>
+        </div>
+
+        <div class="row3">
+          <div>
+            <label>وقت الاستلام <span class="req">*</span></label>
+            <input type="time" name="receiveTime" required />
+          </div>
+          <div>
+            <label>وقت الذهاب <span class="req">*</span></label>
+            <input type="time" name="departTime" required />
+          </div>
+          <div>
+            <label>وقت العودة <span class="req">*</span></label>
+            <input type="time" name="returnTime" required />
+          </div>
+        </div>
+        <div id="durationDisplay"></div>
+
+        <div class="row2">
+          <div>
+            <label>حالة الدفع <span class="req">*</span></label>
+            <select name="paymentStatus" required>
+              <option value="">اختر</option>
+              <option>مدفوع</option>
+              <option>غير مدفوع</option>
+              <option>آجل</option>
+            </select>
+          </div>
+          <div>
+            <label>رقم الفاتورة</label>
+            <input type="text" name="invoiceNumber" placeholder="INV-0000" />
+          </div>
+        </div>
+
+        <label>صورة الفاتورة <span class="req">*</span></label>
+        <div class="file-drop" id="invoiceDrop">اضغط لاختيار أو تصوير الفاتورة</div>
+        <input type="file" accept="image/*" capture="environment" id="invoiceInput" style="display:none" />
+        <img class="thumb" id="invoiceThumb" />
+
+        <button type="submit" class="btn btn-primary">حفظ بيانات الزيارة</button>
+      </form>
+    </div>
+  `);
+
+  document.getElementById('backToChoice').addEventListener('click', ()=>{
+    STATE.entryStep = 'choice'; STATE.entryType = null; render();
+  });
+
+  const dEl = document.querySelector('[name=departTime]');
+  const rEl = document.querySelector('[name=returnTime]');
+  const durBox = document.getElementById('durationDisplay');
+  function updateDuration(){
+    const m = durationMinutes(dEl.value, rEl.value);
+    durBox.innerHTML = m !== null ? `<span class="duration-pill">⏱ مدة الزيارة الفعلية: ${m} دقيقة</span>` : '';
+  }
+  dEl.addEventListener('input', updateDuration);
+  rEl.addEventListener('input', updateDuration);
+
+  let invoiceBase64 = null;
+  const drop = document.getElementById('invoiceDrop');
+  const input = document.getElementById('invoiceInput');
+  const thumb = document.getElementById('invoiceThumb');
+  drop.addEventListener('click', ()=> input.click());
+  input.addEventListener('change', async ()=>{
+    const f = input.files[0];
+    if(!f) return;
+    drop.textContent = 'جارٍ معالجة الصورة...';
+    try{
+      invoiceBase64 = await compressImage(f);
+      thumb.src = invoiceBase64;
+      thumb.style.display = 'block';
+      drop.textContent = '✓ تم إرفاق صورة الفاتورة';
+      drop.classList.add('has-file');
+    }catch(e){
+      drop.textContent = 'تعذّر قراءة الصورة، حاول مرة أخرى';
+    }
+  });
+
+  document.getElementById('entryForm').addEventListener('submit', async (e)=>{
+    e.preventDefault();
+    if(!invoiceBase64){
+      toast('إرفاق صورة الفاتورة مطلوب قبل حفظ الزيارة');
+      drop.style.borderColor = 'var(--danger)';
+      drop.textContent = 'أرفق صورة الفاتورة للمتابعة';
+      return;
+    }
+    const fd = new FormData(e.target);
+    const type = STATE.entryType;
+    const depart = fd.get('departTime'), ret = fd.get('returnTime');
+    const id = Date.now().toString(36) + Math.random().toString(36).slice(2,6);
+    const visit = {
+      id,
+      createdAt: Date.now(),
+      visitType: type,
+      date: fd.get('date'),
+      nurseName: fd.get('nurseName'),
+      doctorName: type==='doctor' ? fd.get('doctorName') : null,
+      patientFile: fd.get('patientFile'),
+      area: fd.get('area'),
+      receiveTime: fd.get('receiveTime'),
+      departTime: depart,
+      returnTime: ret,
+      durationMinutes: durationMinutes(depart, ret),
+      paymentStatus: fd.get('paymentStatus'),
+      invoiceNumber: fd.get('invoiceNumber') || '',
+      invoiceImage: invoiceBase64,
+      approvals: type === 'nurse'
+        ? { doctor:{done:false}, cs:{done:false}, manager:{done:false} }
+        : { cs:{done:false}, manager:{done:false} },
+    };
+    const submitBtn = e.target.querySelector('button[type=submit]');
+    submitBtn.disabled = true; submitBtn.textContent = 'جارٍ الحفظ...';
+    await saveVisit(visit);
+    const idx = await getIndex();
+    idx.push(id);
+    await saveIndex(idx);
+    toast('تم حفظ بيانات الزيارة بنجاح');
+    STATE.entryStep = 'choice';
+    STATE.entryType = null;
+    render();
+  });
+}
+
+/* ============================================================
+   VIEW: APPROVALS
+   ============================================================ */
+async function renderApprovals(){
+  renderShell(`<div class="empty">جارٍ التحميل...</div>`);
+  const visits = await getAllVisits();
+
+  const roleStageMap = { doctor:'doctor', cs:'cs', manager:'manager' };
+  const stage = roleStageMap[STATE.approvalRole];
+
+  const relevant = visits.filter(v => requiredStages(v.visitType).includes(stage));
+  const pending = relevant.filter(v => !(v.approvals[stage] && v.approvals[stage].done));
+
+  if(STATE.approvalOpenId){
+    return renderApprovalDetail(STATE.approvalOpenId, stage);
+  }
+
+  renderShell(`
+    <div class="card" style="padding-bottom:6px;">
+      <h2>الاعتمادات المطلوبة</h2>
+      <p class="desc">اختر صفتك لعرض الزيارات التي تنتظر اعتمادك.</p>
+      <div class="role-seg">
+        <button data-role="doctor" class="${STATE.approvalRole==='doctor'?'active':''}">الطبيب</button>
+        <button data-role="cs" class="${STATE.approvalRole==='cs'?'active':''}">خدمة العملاء</button>
+        <button data-role="manager" class="${STATE.approvalRole==='manager'?'active':''}">مدير التشغيل</button>
+      </div>
+    </div>
+    <div class="vlist" id="pendingList">
+      ${pending.length === 0 ? `
+        <div class="empty"><span class="ic">✅</span>لا توجد زيارات بانتظار اعتمادك حاليًا.</div>
+      ` : pending.map(v=>{
+        const prereq = stagePrereqMet(v, stage);
+        return `
+        <div class="vitem" data-id="${v.id}" style="${prereq?'':'opacity:.55;cursor:default;'}">
+          <div class="top-row">
+            <div class="name">${v.nurseName}${v.doctorName? ' / '+v.doctorName:''}</div>
+            <span class="badge ${prereq?'pending':'partial'}">${prereq?'بانتظار اعتمادك':'بانتظار اعتماد سابق'}</span>
+          </div>
+          <div class="meta">ملف العميل: <span class="mono">${v.patientFile}</span> · ${v.area} · ${v.date}</div>
+        </div>`;
+      }).join('')}
+    </div>
+  `);
+
+  document.querySelectorAll('.role-seg button').forEach(b=>{
+    b.addEventListener('click', ()=>{ STATE.approvalRole = b.dataset.role; render(); });
+  });
+  document.querySelectorAll('#pendingList .vitem').forEach(it=>{
+    it.addEventListener('click', async ()=>{
+      const v = visits.find(x=>x.id===it.dataset.id);
+      if(!stagePrereqMet(v, stage)){ toast('بانتظار اعتماد الأطراف السابقة أولاً'); return; }
+      STATE.approvalOpenId = it.dataset.id;
+      render();
+    });
+  });
+}
+
+async function renderApprovalDetail(id, stage){
+  const v = await getVisit(id);
+  if(!v){ STATE.approvalOpenId = null; return render(); }
+
+  const fields = approvalStageFields(v, stage);
+
+  renderShell(`
+    <div class="back-link" id="backToList">→ رجوع للقائمة</div>
+    <div class="card">
+      <h2>${v.visitType==='nurse'?'نموذج اعتماد الممرضة':'نموذج اعتماد الطبيبة'} — ${stageLabel(stage)}</h2>
+      <div class="kv"><b>الممرضة:</b> ${v.nurseName}${v.doctorName?` &nbsp;·&nbsp; <b>الطبيبة:</b> ${v.doctorName}`:''}</div>
+      <div class="kv"><b>رقم ملف العميل:</b> <span class="mono">${v.patientFile}</span> &nbsp;·&nbsp; <b>المنطقة:</b> ${v.area}</div>
+      <div class="kv"><b>التاريخ:</b> ${v.date} &nbsp;·&nbsp; <b>مدة الزيارة الفعلية:</b> ${v.durationMinutes ?? '—'} دقيقة</div>
+      ${v.invoiceImage ? `<img class="thumb" style="display:block" src="${v.invoiceImage}" />` : ''}
+    </div>
+
+    ${renderPriorStagesSummary(v, stage)}
+
+    <div class="card">
+      <h2>بيانات الاعتماد</h2>
+      <form id="approvalForm">
+        ${fields}
+        <button type="submit" class="btn btn-primary">اعتماد هذه المرحلة</button>
+      </form>
+    </div>
+  `);
+
+  document.getElementById('backToList').addEventListener('click', ()=>{
+    STATE.approvalOpenId = null; render();
+  });
+
+  document.getElementById('approvalForm').addEventListener('submit', async (e)=>{
+    e.preventDefault();
+    const fd = new FormData(e.target);
+    const data = { done:true, approverName: fd.get('approverName'), timestamp: Date.now() };
+    for(const [k,val] of fd.entries()){
+      if(k === 'approverName') continue;
+      data[k] = val;
+    }
+    v.approvals[stage] = data;
+    await saveVisit(v);
+    toast('تم اعتماد هذه المرحلة');
+    STATE.approvalOpenId = null;
+    render();
+  });
+}
+
+function renderPriorStagesSummary(v, currentStage){
+  const stages = requiredStages(v.visitType).filter(s=>s!==currentStage);
+  if(stages.length===0) return '';
+  return `<div class="card">
+    <h2>مراحل الاعتماد الأخرى</h2>
+    ${stages.map(s=>{
+      const a = v.approvals[s];
+      const done = a && a.done;
+      return `<div class="stage-block ${done?'done':''}">
+        <div class="stage-title"><span>${stageLabel(s)}</span><span class="badge ${done?'done':'pending'}">${done?'مكتمل':'بانتظار'}</span></div>
+        ${done ? `<div class="stage-fields">${summarizeStageData(s, a)}</div>` : ''}
+      </div>`;
+    }).join('')}
+  </div>`;
+}
+
+function summarizeStageData(stage, a){
+  const rows = [];
+  if(a.approverName) rows.push(`<div class="kv"><b>الاسم:</b> ${a.approverName}</div>`);
+  if(a.durationRating) rows.push(`<div class="kv"><b>تقييم مدة الزيارة:</b> ${a.durationRating}/5</div>`);
+  if(a.customerRating) rows.push(`<div class="kv"><b>تقييم العميل:</b> ${a.customerRating}/5</div>`);
+  if(a.protocolFollowed) rows.push(`<div class="kv"><b>تنفيذ بروتوكول الزيارة:</b> ${a.protocolFollowed}</div>`);
+  if(a.serviceQualityRating) rows.push(`<div class="kv"><b>تقييم جودة الخدمة:</b> ${a.serviceQualityRating}/5</div>`);
+  if(a.decision) rows.push(`<div class="kv"><b>القرار:</b> ${a.decision}</div>`);
+  if(a.notes) rows.push(`<div class="kv"><b>ملاحظات:</b> ${a.notes}</div>`);
+  return rows.join('');
+}
+
+function ratingSelect(name, label, required=true){
+  return `<label>${label} ${required?'<span class="req">*</span>':''}</label>
+    <select name="${name}" ${required?'required':''}>
+      <option value="">اختر تقييمًا من 5</option>
+      ${RATING_OPTS.map(n=>`<option value="${n}">${n}</option>`).join('')}
+    </select>`;
+}
+
+function approvalStageFields(v, stage){
+  if(stage === 'doctor'){
+    return `
+      ${ratingSelect('durationRating','تقييم مدة الزيارة الفعلي')}
+      <label>ملاحظات الطبيب</label>
+      <textarea name="notes" rows="2" placeholder="أي ملاحظات إضافية"></textarea>
+      <label>اسم الطبيب المعتمِد <span class="req">*</span></label>
+      <input type="text" name="approverName" required />
+    `;
+  }
+  if(stage === 'cs'){
+    if(v.visitType === 'nurse'){
+      return `
+        ${ratingSelect('customerRating','تقييم العميل')}
+        <label>تنفيذ بروتوكول الزيارة من الممرضة <span class="req">*</span></label>
+        <select name="protocolFollowed" required>
+          <option value="">اختر</option>
+          <option>نعم، تم الالتزام الكامل</option>
+          <option>جزئيًا</option>
+          <option>لا، هناك تجاوزات</option>
+        </select>
+        <label>ملاحظات خدمة العملاء</label>
+        <textarea name="notes" rows="2"></textarea>
+        <label>اسم موظف خدمة العملاء <span class="req">*</span></label>
+        <input type="text" name="approverName" required />
+      `;
+    }
+    return `
+      ${ratingSelect('serviceQualityRating','تقييم جودة الخدمة')}
+      <label>ملاحظات خدمة العملاء</label>
+      <textarea name="notes" rows="2"></textarea>
+      <label>اسم موظف خدمة العملاء <span class="req">*</span></label>
+      <input type="text" name="approverName" required />
+    `;
+  }
+  // manager
+  return `
+    <label>القرار النهائي <span class="req">*</span></label>
+    <select name="decision" required>
+      <option value="">اختر</option>
+      <option>معتمد</option>
+      <option>مرفوض - يتطلب مراجعة</option>
+    </select>
+    <label>ملاحظات مدير التشغيل</label>
+    <textarea name="notes" rows="2"></textarea>
+    <label>اسم مدير التشغيل <span class="req">*</span></label>
+    <input type="text" name="approverName" required />
+  `;
+}
+
+/* ============================================================
+   VIEW: DASHBOARD
+   ============================================================ */
+async function renderDashboard(){
+  renderShell(`<div class="empty">جارٍ التحميل...</div>`);
+  const visits = await getAllVisits();
+
+  if(STATE.dashOpenId){
+    return renderDashboardDetail(STATE.dashOpenId);
+  }
+
+  let filtered = visits;
+  if(STATE.dashFilter === 'pending') filtered = visits.filter(v=> visitStatus(v).cls !== 'done');
+  if(STATE.dashFilter === 'done') filtered = visits.filter(v=> visitStatus(v).cls === 'done');
+  if(STATE.dashFilter === 'nurse') filtered = visits.filter(v=> v.visitType==='nurse');
+  if(STATE.dashFilter === 'doctor') filtered = visits.filter(v=> v.visitType==='doctor');
+
+  renderShell(`
+    <div class="card" style="padding-bottom:10px;">
+      <h2>لوحة متابعة الزيارات</h2>
+      <p class="desc">إجمالي الزيارات المسجّلة: ${visits.length}</p>
+      <div class="filters">
+        <div class="chip ${STATE.dashFilter==='all'?'active':''}" data-f="all">الكل</div>
+        <div class="chip ${STATE.dashFilter==='pending'?'active':''}" data-f="pending">قيد الاعتماد</div>
+        <div class="chip ${STATE.dashFilter==='done'?'active':''}" data-f="done">معتمد بالكامل</div>
+        <div class="chip ${STATE.dashFilter==='nurse'?'active':''}" data-f="nurse">ممرضة فقط</div>
+        <div class="chip ${STATE.dashFilter==='doctor'?'active':''}" data-f="doctor">طبيبة + ممرضة</div>
+      </div>
+    </div>
+    <div class="vlist">
+      ${filtered.length===0 ? `<div class="empty"><span class="ic">📋</span>لا توجد زيارات في هذا التصنيف بعد.</div>` :
+      filtered.map(v=>{
+        const s = visitStatus(v);
+        return `<div class="vitem" data-id="${v.id}">
+          <div class="top-row">
+            <div class="name">${v.nurseName}${v.doctorName?' / '+v.doctorName:''}</div>
+            <span class="badge ${s.cls}">${s.label}</span>
+          </div>
+          <div class="meta">ملف العميل: <span class="mono">${v.patientFile}</span> · ${v.area} · ${v.date}</div>
+        </div>`;
+      }).join('')}
+    </div>
+  `);
+
+  document.querySelectorAll('.chip').forEach(c=>{
+    c.addEventListener('click', ()=>{ STATE.dashFilter = c.dataset.f; render(); });
+  });
+  document.querySelectorAll('.vlist .vitem').forEach(it=>{
+    it.addEventListener('click', ()=>{ STATE.dashOpenId = it.dataset.id; render(); });
+  });
+}
+
+async function renderDashboardDetail(id){
+  const v = await getVisit(id);
+  if(!v){ STATE.dashOpenId = null; return render(); }
+  const stages = requiredStages(v.visitType);
+  const s = visitStatus(v);
+
+  renderShell(`
+    <div class="back-link" id="backToDash">→ رجوع للوحة المتابعة</div>
+    <div class="card">
+      <h2>تفاصيل الزيارة <span class="badge ${s.cls}" style="margin-inline-start:8px;">${s.label}</span></h2>
+      <div class="kv"><b>نوع الزيارة:</b> ${v.visitType==='nurse'?'ممرضة فقط':'طبيبة + ممرضة'}</div>
+      <div class="kv"><b>الممرضة:</b> ${v.nurseName}</div>
+      ${v.doctorName?`<div class="kv"><b>الطبيبة المنسقة:</b> ${v.doctorName}</div>`:''}
+      <div class="kv"><b>رقم ملف العميل:</b> <span class="mono">${v.patientFile}</span></div>
+      <div class="kv"><b>المنطقة:</b> ${v.area}</div>
+      <div class="kv"><b>التاريخ:</b> ${v.date}</div>
+      <div class="kv"><b>التوقيتات:</b> استلام ${v.receiveTime} · ذهاب ${v.departTime} · عودة ${v.returnTime}</div>
+      <div class="kv"><b>مدة الزيارة الفعلية:</b> ${v.durationMinutes ?? '—'} دقيقة</div>
+      <div class="kv"><b>حالة الدفع:</b> ${v.paymentStatus}</div>
+      ${v.invoiceNumber?`<div class="kv"><b>رقم الفاتورة:</b> ${v.invoiceNumber}</div>`:''}
+      ${v.invoiceImage?`<img class="thumb" style="display:block" src="${v.invoiceImage}" />`:''}
+    </div>
+    <div class="card">
+      <h2>مراحل الاعتماد</h2>
+      ${stages.map(st=>{
+        const a = v.approvals[st];
+        const done = a && a.done;
+        return `<div class="stage-block ${done?'done':''}">
+          <div class="stage-title"><span>${stageLabel(st)}</span><span class="badge ${done?'done':'pending'}">${done?'مكتمل':'بانتظار'}</span></div>
+          ${done?`<div class="stage-fields">${summarizeStageData(st,a)}</div>`:''}
+        </div>`;
+      }).join('')}
+    </div>
+  `);
+  document.getElementById('backToDash').addEventListener('click', ()=>{
+    STATE.dashOpenId = null; render();
+  });
+}
+
+/* ============================================================
+   VIEW: ABOUT
+   ============================================================ */
+function renderAbout(){
+  renderShell(`
+    <div class="card">
+      <h2>عن هذا النظام</h2>
+      <p class="desc" style="margin-bottom:0;">
+        هذه أداة تشغيلية داخلية لتسجيل زيارات الرعاية المنزلية واعتمادها، مرتبطة ببيانات مشتركة يراها جميع من
+        يفتح هذه الصفحة (الممرضة، الطبيبة، خدمة العملاء، مدير التشغيل). لا يوجد تسجيل دخول أو صلاحيات — الاعتماد
+        يعتمد على اختيار الصفة يدويًا في تبويب «الاعتمادات».
+      </p>
+    </div>
+    <div class="card">
+      <h2>نموذج اعتماد الممرضة (٣ اعتمادات)</h2>
+      <div class="kv">١. <b>الطبيب:</b> يعتمد تقييم مدة الزيارة الفعلي.</div>
+      <div class="kv">٢. <b>خدمة العملاء:</b> يعتمد تقييم العميل والتزام الممرضة ببروتوكول الزيارة.</div>
+      <div class="kv">٣. <b>مدير التشغيل:</b> الاعتماد النهائي بعد اكتمال المرحلتين السابقتين.</div>
+    </div>
+    <div class="card">
+      <h2>نموذج اعتماد الطبيبة (٢ اعتماد)</h2>
+      <div class="kv">١. <b>خدمة العملاء:</b> يعتمد تقييم جودة الخدمة.</div>
+      <div class="kv">٢. <b>مدير التشغيل:</b> الاعتماد النهائي بعد اعتماد خدمة العملاء.</div>
+    </div>
+  `);
+}
+
+/* ============================================================
+   ROUTER
+   ============================================================ */
+function render(){
+  if(STATE.view === 'entry') return renderEntry();
+  if(STATE.view === 'approvals') return renderApprovals();
+  if(STATE.view === 'dashboard') return renderDashboard();
+  if(STATE.view === 'about') return renderAbout();
+}
+
+render();
+</script>
+<script src="js/auth-bridge.js"></script>
+<script>
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => navigator.serviceWorker.register('service-worker.js'));
+  }
+</script>
+</body>
+</html>
